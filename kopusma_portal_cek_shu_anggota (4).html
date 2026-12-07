@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link id="appFavicon" rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1lMgA2-OyoNxbqdruJBdz-2fj7HN4Az1S">
+    <title>KOPUSMA — Portal Cek SHU Anggota</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans, Outfit, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Non-blocking Deferred Libraries -->
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        gold: {
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        heading: ['Outfit', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    animation: {
+                        'fade-up': 'fadeUp 0.2s ease-out forwards',
+                        'scale-in': 'scaleIn 0.15s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeUp: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        scaleIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.97)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .hidden { display: none !important; }
+        body {
+            background-color: #030712;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .bg-ambient-grid {
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 35%, rgba(245, 158, 11, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 45% 90%, rgba(4, 120, 87, 0.12) 0%, transparent 45%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+        }
+        .glass-nav {
+            background: rgba(3, 7, 18, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.5);
+        }
+        .glass-search {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 32px -10px rgba(16, 185, 129, 0.22), 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+        }
+        .slip-header-bg {
+            background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.22), transparent 50%),
+                        linear-gradient(135deg, #064e3b 0%, #047857 50%, #022c22 100%);
+        }
+        .gradient-gold {
+            background: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #d97706 100%);
+        }
+        .slip-watermark {
+            background-image: radial-gradient(#10b981 0.6px, transparent 0.6px);
+            background-size: 16px 16px;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes loadingBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .animate-loading-bar {
+            animation: loadingBar 0.28s ease-out forwards;
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white antialiased">
+
+    <div class="fixed inset-0 pointer-events-none z-0 bg-ambient-grid"></div>
+    <div id="toastContainer" class="fixed top-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 w-full glass-nav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center space-x-3.5 cursor-pointer group" onclick="switchView('memberView')">
+                    <div class="w-11 h-11 rounded-2xl bg-white/95 p-1 flex items-center justify-center shadow-lg shadow-brand-500/20 group-hover:scale-105 transition-transform overflow-hidden">
+                        <img src="https://lh3.googleusercontent.com/d/1lMgA2-OyoNxbqdruJBdz-2fj7HN4Az1S" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://drive.google.com/thumbnail?id=1lMgA2-OyoNxbqdruJBdz-2fj7HN4Az1S&sz=w256';}" referrerpolicy="no-referrer" alt="Logo KOPUSMA" class="w-full h-full object-contain">
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-heading font-extrabold text-lg sm:text-xl text-white tracking-tight">KOPUSMA</h1>
+                            <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-white/10">
+                                <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                <span id="syncBadgeText">Mode Lokal</span>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase">Portal Sisa Hasil Usaha</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center p-1 rounded-2xl bg-slate-900/90 border border-white/10">
+                    <button id="navMemberBtn" onclick="switchView('memberView')" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 text-white bg-brand-600 shadow-md shadow-brand-600/30 flex items-center space-x-2">
+                        <i class="fa-solid fa-magnifying-glass-dollar"></i>
+                        <span>Cek SHU</span>
+                    </button>
+                    <button id="navAdminBtn" onclick="openAdminAuthModal()" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 text-slate-400 hover:text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="hidden sm:inline">Panel Admin</span>
+                        <span class="sm:hidden">Admin</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
+
+        <!-- ================= MEMBER VIEW ================= -->
+        <div id="memberView">
+            <div id="searchBoxContainer" class="max-w-2xl mx-auto text-center space-y-6 animate-fade-up">
+                <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/25 text-brand-400 text-xs sm:text-sm font-semibold">
+                    <i class="fa-solid fa-sparkles text-gold-400"></i>
+                    <span id="heroFiscalYearText">Tahun Buku 2026 / 2027 • Transparansi Anggota</span>
+                </div>
+
+                <div class="space-y-3">
+                    <h2 class="font-heading font-black text-3xl sm:text-5xl text-white tracking-tight leading-[1.15]">
+                        Pengumuman & Pembagian <br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-emerald-200 to-gold-400">
+                            SHU KOPUSMA
+                        </span>
+                    </h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+                        Masukkan <span class="text-slate-200 font-medium">Kode Anggota</span> atau <span class="text-slate-200 font-medium">Nama Lengkap</span> Anda untuk melihat rincian penerimaan Sisa Hasil Usaha.
+                    </p>
+                </div>
+
+                <div class="glass-search p-3 sm:p-5 rounded-3xl mt-8 text-left transition-colors duration-150 focus-within:border-brand-400/60">
+                    <form onsubmit="handleSearch(event)" class="space-y-3">
+                        <div class="relative flex items-center">
+                            <div class="absolute left-4 text-brand-400 pointer-events-none">
+                                <i class="fa-solid fa-id-card text-lg"></i>
+                            </div>
+                            <input type="text" id="memberCodeInput" required autocomplete="off"
+                                oninput="toggleClearButton()"
+                                class="w-full pl-12 pr-36 py-4 rounded-2xl bg-slate-950/75 text-white placeholder-slate-500 font-semibold text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-colors border border-white/10"
+                                placeholder="Masukkan kode nomor anggota...">
+
+                            <button type="button" id="clearInputBtn" onclick="clearSearchInput()" class="hidden absolute right-28 sm:right-32 p-1.5 text-slate-400 hover:text-white transition-colors" title="Hapus teks">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+
+                            <button type="submit"
+                                class="absolute right-1.5 top-1.5 bottom-1.5 px-4 sm:px-6 bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-400 hover:to-brand-500 text-slate-950 font-heading font-extrabold text-sm rounded-xl shadow-lg shadow-brand-500/25 transition-transform duration-150 flex items-center space-x-2 active:scale-95">
+                                <span>CEK SHU</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center text-xs text-slate-400 px-1 pt-1">
+                            <span class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-info text-brand-400"></i>
+                                <span>Masukkan kode nomor anggota Anda dengan benar</span>
+                            </span>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-panel p-5 sm:p-6 rounded-2xl text-left border-l-4 border-l-gold-400 relative overflow-hidden">
+                    <div class="flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-gold-500/15 border border-gold-500/25 text-gold-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fa-solid fa-bullhorn text-lg"></i>
+                        </div>
+                        <div class="space-y-2 flex-1">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-heading font-bold text-gold-400 text-sm sm:text-base tracking-wide uppercase">
+                                    Pengumuman Resmi Pencairan
+                                </h4>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">INFO</span>
+                            </div>
+                            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                                Diberitahukan kepada seluruh anggota KOPUSMA bahwa pengambilan SHU (Sisa Hasil Usaha) sudah dapat dilakukan. Bagi anggota yang ingin mengambil SHU, silakan datang langsung ke <span class="text-white font-semibold">Pengurus KOPUSMA</span> dengan menunjukkan bukti slip digital ini.
+                            </p>
+                            <p class="text-brand-400 font-bold text-xs sm:text-sm pt-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-handshake-angle"></i>
+                                <span>Salam KOPUSMA!</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Snappy Loading Overlay -->
+            <div id="loadingOverlay" class="hidden max-w-md mx-auto py-16 text-center space-y-5">
+                <div class="relative w-20 h-20 mx-auto">
+                    <div class="absolute inset-0 rounded-full border-4 border-brand-500/15 border-t-brand-400 animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-brand-400">
+                        <i class="fa-solid fa-vault text-xl"></i>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-lg font-heading font-bold text-white">Memverifikasi Data...</h3>
+                </div>
+                <div class="w-44 h-1.5 bg-slate-800 rounded-full mx-auto overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-brand-400 to-gold-400 rounded-full animate-loading-bar"></div>
+                </div>
+            </div>
+
+            <!-- Result Card Container -->
+            <div id="resultContainer" class="hidden max-w-lg mx-auto animate-scale-in">
+                <div class="flex items-center justify-between mb-5">
+                    <button onclick="resetSearch()" class="px-4 py-2 glass-panel hover:bg-white/10 text-slate-200 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center space-x-2">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Cek Anggota Lain</span>
+                    </button>
+                    <span class="text-xs text-slate-400 font-mono">Slip Digital Terverifikasi</span>
+                </div>
+
+                <div id="printableSlip" class="bg-white rounded-[28px] overflow-hidden shadow-2xl border border-slate-200/80 relative">
+                    <div class="slip-header-bg px-6 sm:px-8 pt-8 pb-10 text-white relative overflow-hidden text-center">
+                        <div class="relative z-10 space-y-2.5">
+                            <div class="flex items-center justify-center gap-2.5 mb-1">
+                                <div class="w-9 h-9 rounded-xl bg-white p-1 shadow-md">
+                                    <img src="https://lh3.googleusercontent.com/d/1lMgA2-OyoNxbqdruJBdz-2fj7HN4Az1S" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://drive.google.com/thumbnail?id=1lMgA2-OyoNxbqdruJBdz-2fj7HN4Az1S&sz=w256';}" referrerpolicy="no-referrer" alt="Logo KOPUSMA" class="w-full h-full object-contain">
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 gradient-gold text-slate-950 font-heading font-extrabold text-[11px] uppercase tracking-widest rounded-full shadow-md">
+                                    <i class="fa-solid fa-award"></i>
+                                    <span>Bukti Resmi SHU KOPUSMA</span>
+                                </span>
+                            </div>
+                            <h3 class="font-heading font-black text-3xl sm:text-4xl text-white tracking-tight">SELAMAT!</h3>
+                            <p id="slipFiscalYearText" class="text-brand-100 text-xs sm:text-sm font-medium">Sisa Hasil Usaha (SHU) Tahun Buku 2026 / 2027 Telah Terbit</p>
+                        </div>
+                    </div>
+
+                    <div class="px-6 sm:px-8 pb-8 pt-0 text-center relative slip-watermark bg-slate-50/40">
+                        <div class="-mt-9 mb-4 flex flex-col items-center">
+                            <div class="w-20 h-20 rounded-2xl rotate-3 gradient-gold flex items-center justify-center text-slate-950 font-heading font-black text-3xl shadow-xl border-4 border-white">
+                                <span id="resAvatar" class="-rotate-3">A</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 mb-6">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-200/80 text-slate-700 rounded-lg text-xs font-mono font-bold tracking-wider" id="resCode">
+                                KPM-1001
+                            </div>
+                            <h4 class="text-2xl sm:text-3xl font-heading font-extrabold text-slate-900 tracking-tight" id="resName">
+                                Nama Anggota
+                            </h4>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-brand-50 via-white to-emerald-50 p-6 sm:p-7 rounded-2xl border-2 border-brand-200/80 shadow-sm space-y-2 relative overflow-hidden">
+                            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-500 via-gold-400 to-brand-500"></div>
+                            <span class="text-[11px] font-bold text-brand-800 uppercase tracking-[0.2em] block">Total SHU Diterima</span>
+                            <div class="text-3xl sm:text-5xl font-heading font-black text-brand-700 tracking-tight py-1 tabular-nums" id="resTotalShu">
+                                Rp 0
+                            </div>
+                            <div class="pt-1">
+                                <span class="inline-flex items-center space-x-1.5 text-xs text-brand-800 font-bold bg-brand-100 border border-brand-200 px-3.5 py-1 rounded-full">
+                                    <i class="fa-solid fa-circle-check text-brand-600"></i>
+                                    <span>Siap Dicairkan di Pengurus</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-dashed border-slate-300 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                            <span class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-check text-brand-600"></i>
+                                <span>KOPUSMA Official Slip</span>
+                            </span>
+                            <span id="resPrintDate" class="font-mono">2026</span>
+                        </div>
+
+                        <div data-html2canvas-ignore="true" class="mt-5 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <span class="text-[11px] text-slate-400">Simpan gambar untuk ditunjukkan ke pengurus</span>
+                            <button onclick="downloadSlip()" id="downloadSlipBtn" class="w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-heading font-bold text-sm rounded-xl transition-colors shadow-lg flex items-center justify-center space-x-2 active:scale-95">
+                                <i class="fa-solid fa-download text-gold-400"></i>
+                                <span>Unduh Bukti (PNG)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN PANEL VIEW ================= -->
+        <div id="adminView" class="hidden space-y-6 animate-fade-up">
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-500/15 border border-brand-500/25 text-brand-400 text-xs font-semibold">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Administrator KOPUSMA</span>
+                    </div>
+                    <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-white tracking-tight">Dashboard Kelola Data SHU</h2>
+                    <p class="text-slate-400 text-xs sm:text-sm">Terintegrasi real-time dengan Database Supabase</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2 w-full xl:w-auto">
+                    <button onclick="syncFromSupabase(false)" id="syncSupabaseBtn" class="px-3.5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-brand-600/20">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Refresh Data</span>
+                    </button>
+                    <button onclick="openExcelImportModal()" class="px-3.5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Import Excel</span>
+                    </button>
+                    <button onclick="openAddMemberModal()" class="px-3.5 py-2.5 bg-white hover:bg-slate-100 text-slate-950 text-xs sm:text-sm font-bold rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-lg">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Tambah Anggota</span>
+                    </button>
+                    <button onclick="openFiscalYearModal()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-calendar-days text-brand-400"></i>
+                        <span id="adminFiscalBtnLabel">Tahun Buku</span>
+                    </button>
+                    <button onclick="openChangePinModal()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-key text-gold-400"></i>
+                        <span>Ganti Password</span>
+                    </button>
+                    <button onclick="openSupabaseModal()" class="px-3.5 py-2.5 bg-gold-600 hover:bg-gold-500 text-slate-950 text-xs sm:text-sm font-bold rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-gold-500/20">
+                        <i class="fa-solid fa-database"></i>
+                        <span>Koneksi Supabase</span>
+                    </button>
+                    <button onclick="switchView('memberView')" title="Keluar ke Halaman Cek SHU" class="px-3.5 py-2.5 bg-white/10 hover:bg-red-500/20 hover:text-red-300 text-slate-300 text-sm font-semibold rounded-xl transition-colors">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin KPI Statistics -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex justify-between items-center text-slate-400 mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Total Anggota</span>
+                        <div class="w-8 h-8 rounded-lg bg-brand-500/15 text-brand-400 flex items-center justify-center">
+                            <i class="fa-solid fa-users text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-heading font-black text-white tabular-nums" id="statTotalMembers">0</div>
+                    <span class="text-xs text-slate-400 mt-1 block">Terdaftar di periode ini</span>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex justify-between items-center text-slate-400 mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Total Dana SHU</span>
+                        <div class="w-8 h-8 rounded-lg bg-gold-500/15 text-gold-400 flex items-center justify-center">
+                            <i class="fa-solid fa-wallet text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-heading font-black text-gold-400 tabular-nums" id="statTotalShu">Rp 0</div>
+                    <span class="text-xs text-slate-400 mt-1 block">Akumulasi seluruh anggota</span>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex justify-between items-center text-slate-400 mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Rata-rata SHU</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-heading font-black text-white tabular-nums" id="statAvgShu">Rp 0</div>
+                    <span class="text-xs text-slate-400 mt-1 block">Per anggota terdaftar</span>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex justify-between items-center text-slate-400 mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Database Cloud</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-server text-sm"></i>
+                        </div>
+                    </div>
+                    <div id="adminDbStatusText" class="text-base font-heading font-bold text-slate-300 mt-1">Mode Lokal</div>
+                    <span class="text-xs text-slate-400 mt-1.5 block">Klik "Koneksi Supabase" untuk atur</span>
+                </div>
+            </div>
+
+            <!-- Table Panel -->
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+                    <div class="relative w-full sm:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                        <input type="text" id="adminSearchInput" oninput="renderAdminTable()"
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-950/70 border border-white/10 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-brand-500 transition-colors"
+                            placeholder="Cari nama atau kode anggota...">
+                    </div>
+                    <button onclick="exportToCSV()" class="px-4 py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition-colors border border-white/10 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-csv text-brand-400 text-sm"></i>
+                        <span>Unduh Backup CSV</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-white/10">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-950/80 text-[11px] uppercase tracking-wider font-bold text-slate-400 border-b border-white/10">
+                            <tr>
+                                <th class="py-3.5 px-5">Kode</th>
+                                <th class="py-3.5 px-5">Nama Anggota</th>
+                                <th class="py-3.5 px-5 text-right">Total SHU</th>
+                                <th class="py-3.5 px-5 text-center w-28">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-white/5 bg-slate-950/50 py-6 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>© 2026 <span class="text-slate-300 font-semibold">KOPUSMA</span> (Koperasi Usaha Bersama). Hak Cipta Dilindungi.</p>
+            <p>Sistem Pengumuman & Transparansi Sisa Hasil Usaha</p>
+        </div>
+    </footer>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Not Found Modal -->
+    <div id="notFoundModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-red-500/20 animate-scale-in">
+            <div class="w-14 h-14 bg-red-500/15 border border-red-500/25 text-red-400 rounded-2xl flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-user-xmark"></i>
+            </div>
+            <div class="space-y-1.5">
+                <h3 class="text-xl font-heading font-bold text-white">Data Tidak Ditemukan</h3>
+                <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                    Kode atau Nama Anggota yang Anda masukkan belum terdaftar pada sistem SHU periode ini. Silakan periksa kembali ejaan Anda.
+                </p>
+            </div>
+            <button onclick="closeNotFoundModal()" class="w-full py-3 bg-red-500 hover:bg-red-600 text-white font-heading font-bold text-sm rounded-xl transition-colors shadow-lg shadow-red-500/20">
+                Coba Lagi
+            </button>
+        </div>
+    </div>
+
+    <!-- Admin Auth Modal -->
+    <div id="adminAuthModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center space-y-5 animate-scale-in">
+            <div class="w-14 h-14 bg-brand-500/15 border border-brand-500/25 text-brand-400 rounded-2xl flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-xl font-heading font-bold text-white">Akses Panel Admin</h3>
+                <p class="text-slate-400 text-xs">Masukkan password atau PIN administrator untuk melanjutkan</p>
+            </div>
+            <form onsubmit="verifyAdminPin(event)" class="space-y-4">
+                <div class="relative">
+                    <input type="password" id="adminPinInput" required maxlength="32" autofocus
+                        class="w-full text-center text-xl tracking-[0.25em] font-mono font-bold py-3 px-10 bg-slate-950/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-brand-500 transition-colors"
+                        placeholder="••••">
+                    <button type="button" onclick="togglePasswordVisibility('adminPinInput', 'toggleLoginEye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                        <i id="toggleLoginEye" class="fa-solid fa-eye text-sm"></i>
+                    </button>
+                </div>
+                <div class="flex space-x-2.5">
+                    <button type="button" onclick="closeAdminAuthModal()" class="w-1/2 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 font-semibold rounded-xl text-sm transition-colors">Batal</button>
+                    <button type="submit" class="w-1/2 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-sm transition-colors shadow-lg shadow-brand-600/20">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Fiscal Year Modal -->
+    <div id="fiscalYearModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 animate-scale-in">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+                <h3 class="text-lg font-heading font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-brand-400"></i>
+                    <span>Ubah Tahun Buku SHU</span>
+                </h3>
+                <button onclick="closeFiscalYearModal()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveNewFiscalYear(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Periode Tahun Buku</label>
+                    <input type="text" id="fiscalYearInput" required maxlength="30" placeholder="Contoh: 2026 / 2027"
+                        class="w-full px-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                    <div class="flex flex-wrap gap-2 mt-2.5">
+                        <button type="button" onclick="setQuickFiscalYear('2025 / 2026')" class="px-2.5 py-1 bg-slate-900 hover:bg-brand-600/20 text-slate-300 hover:text-brand-300 text-xs font-mono rounded-lg border border-white/10">2025 / 2026</button>
+                        <button type="button" onclick="setQuickFiscalYear('2026 / 2027')" class="px-2.5 py-1 bg-slate-900 hover:bg-brand-600/20 text-slate-300 hover:text-brand-300 text-xs font-mono rounded-lg border border-white/10">2026 / 2027</button>
+                        <button type="button" onclick="setQuickFiscalYear('2027 / 2028')" class="px-2.5 py-1 bg-slate-900 hover:bg-brand-600/20 text-slate-300 hover:text-brand-300 text-xs font-mono rounded-lg border border-white/10">2027 / 2028</button>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2.5 pt-2">
+                    <button type="button" onclick="closeFiscalYearModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 rounded-xl text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-600/20">Simpan Tahun Buku</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Admin Password Modal -->
+    <div id="changePinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 animate-scale-in">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+                <h3 class="text-lg font-heading font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-gold-400"></i>
+                    <span>Ganti Password Admin</span>
+                </h3>
+                <button onclick="closeChangePinModal()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveNewAdminPin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password / PIN Lama</label>
+                    <div class="relative">
+                        <input type="password" id="oldPinInput" required placeholder="Masukkan password saat ini"
+                            class="w-full px-4 py-2.5 pr-10 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('oldPinInput', 'eyeOld')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                            <i id="eyeOld" class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password / PIN Baru (min. 4 karakter)</label>
+                    <div class="relative">
+                        <input type="password" id="newPinInput" required minlength="4" maxlength="32" placeholder="Masukkan password baru"
+                            class="w-full px-4 py-2.5 pr-10 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('newPinInput', 'eyeNew')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                            <i id="eyeNew" class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Konfirmasi Password / PIN Baru</label>
+                    <div class="relative">
+                        <input type="password" id="confirmPinInput" required minlength="4" maxlength="32" placeholder="Ulangi password baru"
+                            class="w-full px-4 py-2.5 pr-10 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('confirmPinInput', 'eyeConfirm')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                            <i id="eyeConfirm" class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2.5 pt-2">
+                    <button type="button" onclick="closeChangePinModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 rounded-xl text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-gold-500 hover:bg-gold-400 text-slate-950 rounded-xl text-xs font-bold shadow-lg shadow-gold-500/20">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Excel Modal -->
+    <div id="excelImportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+                <h3 class="text-lg font-heading font-bold text-white flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                    <span>Import Anggota dari File Excel</span>
+                </h3>
+                <button onclick="closeExcelImportModal()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/60 p-4 rounded-2xl border border-white/10">
+                <div class="text-xs text-slate-300 space-y-1">
+                    <p class="font-semibold text-white">Format Kolom Excel (.xlsx / .xls / .csv):</p>
+                    <p class="text-slate-400">Kolom A: <code class="text-brand-400 font-mono">Kode Anggota</code> · Kolom B: <code class="text-brand-400 font-mono">Nama Lengkap</code> · Kolom C: <code class="text-brand-400 font-mono">Total SHU</code></p>
+                </div>
+                <button type="button" onclick="downloadExcelTemplate()" class="px-3.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 flex-shrink-0">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Unduh Template .xlsx</span>
+                </button>
+            </div>
+
+            <label for="excelFileInput" id="excelDropzone"
+                class="flex flex-col items-center justify-center border-2 border-dashed border-white/15 hover:border-brand-400/60 bg-slate-950/50 rounded-2xl p-6 cursor-pointer transition-colors text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-brand-500/15 text-brand-400 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <p class="text-sm font-semibold text-white">Klik untuk pilih file Excel atau seret ke sini</p>
+                <p id="excelFileNameLabel" class="text-xs text-slate-400">Mendukung format .xlsx, .xls, dan .csv</p>
+                <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)">
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-950/60 border border-white/10 cursor-pointer hover:border-brand-500/40">
+                    <input type="radio" name="excelImportMode" value="merge" checked class="mt-1 accent-emerald-500">
+                    <div class="text-xs">
+                        <span class="font-bold text-white block">Gabung & Update (Disarankan)</span>
+                        <span class="text-slate-400">Tambah kode baru & perbarui SHU jika kode sudah ada.</span>
+                    </div>
+                </label>
+                <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-950/60 border border-white/10 cursor-pointer hover:border-red-500/40">
+                    <input type="radio" name="excelImportMode" value="replace" class="mt-1 accent-red-500">
+                    <div class="text-xs">
+                        <span class="font-bold text-white block">Ganti Semua Data</span>
+                        <span class="text-slate-400">Hapus daftar lama dan ganti penuh dengan isi file Excel.</span>
+                    </div>
+                </label>
+            </div>
+
+            <div id="excelPreviewContainer" class="hidden space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-brand-400" id="excelPreviewCount">0 baris siap diimport</span>
+                    <span class="text-slate-400">Menampilkan maksimal 5 baris pertama</span>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-white/10">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase">
+                            <tr>
+                                <th class="py-2 px-3">Kode</th>
+                                <th class="py-2 px-3">Nama Lengkap</th>
+                                <th class="py-2 px-3 text-right">Total SHU</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excelPreviewBody" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2.5 pt-2 border-t border-white/10">
+                <button type="button" onclick="closeExcelImportModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 rounded-xl text-xs font-semibold">Batal</button>
+                <button type="button" id="confirmExcelImportBtn" disabled onclick="applyExcelImport()"
+                    class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-600/20">
+                    Import Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Member Modal -->
+    <div id="memberModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 animate-scale-in">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+                <h3 class="text-lg font-heading font-bold text-white" id="memberModalTitle">Tambah Anggota</h3>
+                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveMember(event)" class="space-y-4">
+                <input type="hidden" id="editIndex" value="-1">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kode Anggota</label>
+                    <input type="text" id="inputCode" required placeholder="KPM-1001"
+                        class="w-full px-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Lengkap</label>
+                    <input type="text" id="inputName" required placeholder="Nama Lengkap Anggota"
+                        class="w-full px-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Total SHU (Rp)</label>
+                    <input type="number" id="inputTotalShu" required min="0" placeholder="1000000"
+                        class="w-full px-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div class="flex justify-end space-x-2.5 pt-2">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 rounded-xl text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-600/20">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-red-500/20 animate-scale-in">
+            <div class="w-12 h-12 bg-red-500/15 text-red-400 rounded-2xl flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-lg font-heading font-bold text-white">Hapus Data Anggota?</h3>
+                <p id="deleteConfirmText" class="text-slate-400 text-xs leading-relaxed">Data yang dihapus akan langsung disinkronkan ke Supabase.</p>
+            </div>
+            <div class="flex space-x-2.5 pt-1">
+                <button type="button" onclick="closeDeleteModal()" class="w-1/2 py-2.5 bg-white/10 hover:bg-white/15 text-slate-200 font-semibold rounded-xl text-xs">Batal</button>
+                <button type="button" onclick="confirmDeleteMember()" class="w-1/2 py-2.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl text-xs">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase Connection Settings Modal -->
+    <div id="supabaseModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+        <div class="glass-panel rounded-3xl max-w-xl w-full p-6 space-y-4 text-slate-200 text-sm animate-scale-in">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+                <h3 class="text-lg font-heading font-bold text-white flex items-center gap-2.5">
+                    <i class="fa-solid fa-database text-gold-400"></i>
+                    <span>Pengaturan Database Supabase</span>
+                </h3>
+                <button onclick="closeSupabaseModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Masukkan <b>Project URL</b> dan <b>Anon Public Key</b> dari menu <i>Project Settings ➔ API</i> di dashboard Supabase Anda (atau isi langsung di konstanta kode <code class="text-brand-400 font-mono">index.html</code> sebelum deploy ke Vercel).
+            </p>
+
+            <form onsubmit="saveSupabaseConfig(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs text-gold-400 font-semibold mb-1">Supabase Project URL:</label>
+                    <input type="url" id="supabaseUrlInput" required placeholder="https://xxxxxxxxxxxx.supabase.co"
+                        class="w-full px-3.5 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-gold-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-gold-400 font-semibold mb-1">Supabase Anon Public Key:</label>
+                    <input type="text" id="supabaseKeyInput" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        class="w-full px-3.5 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-gold-400">
+                </div>
+
+                <div class="flex justify-end space-x-2.5 pt-2 border-t border-white/10">
+                    <button type="button" onclick="closeSupabaseModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-slate-200 rounded-xl text-xs font-semibold">Tutup</button>
+                    <button type="submit" class="px-5 py-2 bg-gold-500 hover:bg-gold-400 text-slate-950 rounded-xl text-xs font-bold">Simpan & Hubungkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript App Logic -->
+    <script>
+        // ====================================================================
+        // KONFIGURASI SUPABASE (Isi langsung di sini sebelum deploy ke Vercel!)
+        // ====================================================================
+        const DEFAULT_SUPABASE_URL = "https://dzfjezvzofdjioedcesj.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR6ZmplenZ6b2ZkamlvZWRjZXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MjE0MzksImV4cCI6MjExMjE5NzQzOX0.bx7Tx3yqhwyCbIB1wWySjLqwnBoCjQK9eXxOLy9LQ-U";
+
+        const DEFAULT_SHU_DATA = [
+            { code: "KPM-1001", name: "Budi Santoso", totalShu: 1200000 },
+            { code: "KPM-1002", name: "Siti Rahmawati", totalShu: 1850000 },
+            { code: "KPM-1003", name: "Ahmad Dahlan", totalShu: 650000 },
+            { code: "KPM-1004", name: "Dewi Lestari", totalShu: 2800000 },
+            { code: "KPM-1005", name: "Eko Prasetyo", totalShu: 1950000 }
+        ];
+
+        function safeGetStorage(key, fallback = null) {
+            try {
+                const val = window.localStorage.getItem(key);
+                return val !== null ? val : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeSetStorage(key, value) {
+            try {
+                window.localStorage.setItem(key, value);
+            } catch (e) {}
+        }
+
+        let supabaseClient = null;
+        let supabaseUrl = safeGetStorage('kopusma_sb_url', DEFAULT_SUPABASE_URL);
+        let supabaseKey = safeGetStorage('kopusma_sb_key', DEFAULT_SUPABASE_ANON_KEY);
+
+        let shuDatabase = [];
+        let adminPin = safeGetStorage('kopusma_admin_pin', '1234');
+        let fiscalYear = safeGetStorage('kopusma_fiscal_year', '2026 / 2027');
+        let pendingDeleteIndex = -1;
+        let parsedExcelRows = [];
+
+        function isSupabaseConfigured() {
+            return (
+                supabaseUrl &&
+                supabaseKey &&
+                supabaseUrl.startsWith('https://') &&
+                !supabaseUrl.includes('ISI_SUPABASE') &&
+                !supabaseKey.includes('ISI_SUPABASE')
+            );
+        }
+
+        function initSupabaseClient() {
+            if (isSupabaseConfigured() && typeof window.supabase !== 'undefined') {
+                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+                updateConnectionUI(true);
+                return true;
+            }
+            supabaseClient = null;
+            updateConnectionUI(false);
+            return false;
+        }
+
+        function updateConnectionUI(connected) {
+            const dot = document.getElementById('syncDot');
+            const badgeText = document.getElementById('syncBadgeText');
+            const badge = document.getElementById('syncStatusBadge');
+            const adminStatus = document.getElementById('adminDbStatusText');
+
+            if (connected) {
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-brand-400';
+                if (badgeText) badgeText.innerText = 'Live Supabase';
+                if (badge) badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/10 text-brand-400 border border-brand-500/20';
+                if (adminStatus) {
+                    adminStatus.innerText = 'Terhubung Supabase';
+                    adminStatus.className = 'text-base font-heading font-bold text-brand-400 mt-1';
+                }
+            } else {
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-gold-400';
+                if (badgeText) badgeText.innerText = 'Mode Lokal';
+                if (badge) badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gold-500/10 text-gold-400 border border-gold-500/20';
+                if (adminStatus) {
+                    adminStatus.innerText = 'Mode Lokal (Belum Diset)';
+                    adminStatus.className = 'text-base font-heading font-bold text-gold-400 mt-1';
+                }
+            }
+        }
+
+        function initApp() {
+            try {
+                loadLocalData();
+                applyFiscalYearUI(fiscalYear);
+
+                if (initSupabaseClient()) {
+                    syncFromSupabase(true);
+                }
+
+                const dropzone = document.getElementById('excelDropzone');
+                if (dropzone) {
+                    dropzone.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        dropzone.classList.add('border-brand-400', 'bg-brand-500/10');
+                    });
+                    dropzone.addEventListener('dragleave', () => {
+                        dropzone.classList.remove('border-brand-400', 'bg-brand-500/10');
+                    });
+                    dropzone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        dropzone.classList.remove('border-brand-400', 'bg-brand-500/10');
+                        const file = e.dataTransfer.files[0];
+                        if (file) processExcelFile(file);
+                    });
+                }
+            } catch (err) {
+                console.error('Init error:', err);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        async function syncFromSupabase(silent = false) {
+            if (!supabaseClient) {
+                if (!silent) showToast('Masukkan URL & Anon Key Supabase terlebih dahulu.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('syncSupabaseBtn');
+            if (!silent && btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>';
+            }
+
+            try {
+                const [membersRes, settingsRes] = await Promise.all([
+                    supabaseClient.from('shu_members').select('code, name, total_shu').order('code', { ascending: true }),
+                    supabaseClient.from('app_settings').select('key, value')
+                ]);
+
+                if (membersRes.error) throw membersRes.error;
+
+                if (Array.isArray(membersRes.data)) {
+                    shuDatabase = membersRes.data.map(r => ({
+                        code: r.code,
+                        name: r.name,
+                        totalShu: Number(r.total_shu) || 0
+                    }));
+                    saveLocalData();
+                    if (!document.getElementById('adminView').classList.contains('hidden')) {
+                        renderAdminTable();
+                    }
+                }
+
+                if (!settingsRes.error && Array.isArray(settingsRes.data)) {
+                    settingsRes.data.forEach(item => {
+                        if (item.key === 'admin_pin' && item.value) {
+                            adminPin = String(item.value);
+                            safeSetStorage('kopusma_admin_pin', adminPin);
+                        }
+                        if (item.key === 'fiscal_year' && item.value) {
+                            fiscalYear = String(item.value);
+                            safeSetStorage('kopusma_fiscal_year', fiscalYear);
+                            applyFiscalYearUI(fiscalYear);
+                        }
+                    });
+                }
+
+                if (!silent) showToast(`Data tersinkron (${shuDatabase.length} anggota).`, 'success');
+            } catch (err) {
+                console.error('Supabase sync error:', err);
+                if (!silent) showToast('Gagal memuat dari Supabase. Cek URL/Key & RLS policy.', 'error');
+            } finally {
+                if (!silent && btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-rotate"></i><span>Refresh Data</span>';
+                }
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const colors = {
+                success: 'border-brand-500/40 bg-slate-900/95 text-brand-300',
+                error: 'border-red-500/40 bg-slate-900/95 text-red-300',
+                info: 'border-gold-500/40 bg-slate-900/95 text-gold-300'
+            };
+            const icons = {
+                success: 'fa-circle-check text-brand-400',
+                error: 'fa-circle-exclamation text-red-400',
+                info: 'fa-circle-info text-gold-400'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-medium animate-scale-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span class="flex-1 text-slate-100">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 2600);
+        }
+
+        const rupiahFormatter = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0
+        });
+
+        function formatRupiah(number) {
+            return rupiahFormatter.format(number || 0);
+        }
+
+        function formatTodayID() {
+            return new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric', month: 'short', year: 'numeric'
+            }).format(new Date());
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function toggleClearButton() {
+            const val = document.getElementById('memberCodeInput').value;
+            const btn = document.getElementById('clearInputBtn');
+            if (val.length > 0) btn.classList.remove('hidden');
+            else btn.classList.add('hidden');
+        }
+
+        function clearSearchInput() {
+            const input = document.getElementById('memberCodeInput');
+            input.value = '';
+            toggleClearButton();
+            input.focus();
+        }
+
+        function openSupabaseModal() {
+            document.getElementById('supabaseUrlInput').value = isSupabaseConfigured() ? supabaseUrl : '';
+            document.getElementById('supabaseKeyInput').value = isSupabaseConfigured() ? supabaseKey : '';
+            document.getElementById('supabaseModal').classList.remove('hidden');
+        }
+
+        function closeSupabaseModal() {
+            document.getElementById('supabaseModal').classList.add('hidden');
+        }
+
+        function saveSupabaseConfig(e) {
+            e.preventDefault();
+            const url = document.getElementById('supabaseUrlInput').value.trim();
+            const key = document.getElementById('supabaseKeyInput').value.trim();
+            supabaseUrl = url;
+            supabaseKey = key;
+            safeSetStorage('kopusma_sb_url', url);
+            safeSetStorage('kopusma_sb_key', key);
+            closeSupabaseModal();
+            if (initSupabaseClient()) {
+                showToast('Terhubung ke Supabase! Mengambil data...', 'success');
+                syncFromSupabase(false);
+            } else {
+                showToast('URL/Key tidak valid.', 'error');
+            }
+        }
+
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,Kode Anggota,Nama Lengkap,Total SHU\n";
+            shuDatabase.forEach(row => {
+                csvContent += `"${row.code}","${row.name}",${row.totalShu}\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "data_shu_kopusma.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("File backup CSV berhasil diunduh.", "success");
+        }
+
+        function loadLocalData() {
+            const stored = safeGetStorage('kopusma_shu_data', null);
+            if (stored) {
+                try {
+                    shuDatabase = JSON.parse(stored);
+                } catch (e) {
+                    shuDatabase = [...DEFAULT_SHU_DATA];
+                }
+            } else {
+                shuDatabase = [...DEFAULT_SHU_DATA];
+            }
+            renderDemoBadges();
+        }
+
+        function saveLocalData() {
+            safeSetStorage('kopusma_shu_data', JSON.stringify(shuDatabase));
+            renderDemoBadges();
+            updateStats();
+        }
+
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            if (!obj) return;
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const currentValue = Math.floor(eased * (end - start) + start);
+                obj.innerText = formatRupiah(currentValue);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerText = formatRupiah(end);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 70,
+                    spread: 70,
+                    origin: { y: 0.55 },
+                    colors: ['#10b981', '#fbbf24', '#34d399', '#ffffff']
+                });
+            }
+        }
+
+        function switchView(viewName) {
+            const memberView = document.getElementById('memberView');
+            const adminView = document.getElementById('adminView');
+            const navMemberBtn = document.getElementById('navMemberBtn');
+            const navAdminBtn = document.getElementById('navAdminBtn');
+
+            const activeCls = "px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 text-white bg-brand-600 shadow-md shadow-brand-600/30 flex items-center space-x-2";
+            const inactiveCls = "px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 text-slate-400 hover:text-white flex items-center space-x-2";
+
+            if (viewName === 'adminView') {
+                memberView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                navMemberBtn.className = inactiveCls;
+                navAdminBtn.className = activeCls;
+                renderAdminTable();
+            } else {
+                adminView.classList.add('hidden');
+                memberView.classList.remove('hidden');
+                navAdminBtn.className = inactiveCls;
+                navMemberBtn.className = activeCls;
+            }
+        }
+
+        function openAdminAuthModal() {
+            const pinInput = document.getElementById('adminPinInput');
+            pinInput.value = '';
+            pinInput.type = 'password';
+            document.getElementById('toggleLoginEye').className = 'fa-solid fa-eye text-sm';
+            document.getElementById('adminAuthModal').classList.remove('hidden');
+            pinInput.focus();
+        }
+
+        function closeAdminAuthModal() {
+            document.getElementById('adminAuthModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const inputPin = document.getElementById('adminPinInput').value;
+            if (inputPin === adminPin) {
+                closeAdminAuthModal();
+                switchView('adminView');
+                showToast("Berhasil masuk ke Panel Admin.", "success");
+            } else {
+                showToast("Password / PIN salah!", "error");
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminPinInput').focus();
+            }
+        }
+
+        function applyFiscalYearUI(yearText) {
+            const heroEl = document.getElementById('heroFiscalYearText');
+            const slipEl = document.getElementById('slipFiscalYearText');
+            const btnLabel = document.getElementById('adminFiscalBtnLabel');
+            if (heroEl) heroEl.innerText = `Tahun Buku ${yearText} • Transparansi Anggota`;
+            if (slipEl) slipEl.innerText = `Sisa Hasil Usaha (SHU) Tahun Buku ${yearText} Telah Terbit`;
+            if (btnLabel) btnLabel.innerText = `Tahun: ${yearText}`;
+        }
+
+        function openFiscalYearModal() {
+            const input = document.getElementById('fiscalYearInput');
+            input.value = fiscalYear;
+            document.getElementById('fiscalYearModal').classList.remove('hidden');
+            input.focus();
+        }
+
+        function closeFiscalYearModal() {
+            document.getElementById('fiscalYearModal').classList.add('hidden');
+        }
+
+        function setQuickFiscalYear(val) {
+            document.getElementById('fiscalYearInput').value = val;
+        }
+
+        async function saveNewFiscalYear(e) {
+            e.preventDefault();
+            const newYear = document.getElementById('fiscalYearInput').value.trim();
+            if (!newYear) return;
+
+            fiscalYear = newYear;
+            safeSetStorage('kopusma_fiscal_year', newYear);
+            applyFiscalYearUI(newYear);
+            closeFiscalYearModal();
+
+            if (supabaseClient) {
+                const { error } = await supabaseClient
+                    .from('app_settings')
+                    .upsert({ key: 'fiscal_year', value: newYear, updated_at: new Date().toISOString() });
+                if (error) {
+                    showToast('Tersimpan lokal, gagal simpan ke Supabase.', 'error');
+                    return;
+                }
+            }
+            showToast(`Tahun buku diubah ke ${newYear}.`, "success");
+        }
+
+        function openChangePinModal() {
+            document.getElementById('oldPinInput').value = '';
+            document.getElementById('newPinInput').value = '';
+            document.getElementById('confirmPinInput').value = '';
+            document.getElementById('changePinModal').classList.remove('hidden');
+            document.getElementById('oldPinInput').focus();
+        }
+
+        function closeChangePinModal() {
+            document.getElementById('changePinModal').classList.add('hidden');
+        }
+
+        async function saveNewAdminPin(e) {
+            e.preventDefault();
+            const oldPin = document.getElementById('oldPinInput').value;
+            const newPin = document.getElementById('newPinInput').value.trim();
+            const confirmPin = document.getElementById('confirmPinInput').value.trim();
+
+            if (oldPin !== adminPin) {
+                showToast("Password lama tidak sesuai!", "error");
+                return;
+            }
+            if (newPin.length < 4) {
+                showToast("Password baru minimal 4 karakter.", "error");
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showToast("Konfirmasi password baru tidak cocok!", "error");
+                return;
+            }
+
+            adminPin = newPin;
+            safeSetStorage('kopusma_admin_pin', newPin);
+            closeChangePinModal();
+
+            if (supabaseClient) {
+                const { error } = await supabaseClient
+                    .from('app_settings')
+                    .upsert({ key: 'admin_pin', value: newPin, updated_at: new Date().toISOString() });
+                if (error) {
+                    showToast('Password tersimpan lokal, gagal update ke Supabase.', 'error');
+                    return;
+                }
+            }
+            showToast("Password admin berhasil diperbarui!", "success");
+        }
+
+        function ensureXlsxLoaded(callback) {
+            if (typeof XLSX !== 'undefined') { callback(); return; }
+            const s = document.createElement('script');
+            s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+            s.onload = callback;
+            s.onerror = () => showToast("Gagal memuat library Excel.", "error");
+            document.head.appendChild(s);
+        }
+
+        function openExcelImportModal() {
+            ensureXlsxLoaded(() => {});
+            parsedExcelRows = [];
+            document.getElementById('excelFileInput').value = '';
+            document.getElementById('excelFileNameLabel').innerText = 'Mendukung format .xlsx, .xls, dan .csv';
+            document.getElementById('excelPreviewContainer').classList.add('hidden');
+            document.getElementById('confirmExcelImportBtn').disabled = true;
+            document.getElementById('excelImportModal').classList.remove('hidden');
+        }
+
+        function closeExcelImportModal() {
+            document.getElementById('excelImportModal').classList.add('hidden');
+        }
+
+        function downloadExcelTemplate() {
+            ensureXlsxLoaded(() => {
+                const templateData = [
+                    ["Kode Anggota", "Nama Lengkap", "Total SHU"],
+                    ["KPM-1006", "Rina Kusuma", 1500000],
+                    ["KPM-1007", "Hendra Wijaya", 2250000]
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(templateData);
+                ws['!cols'] = [{ wch: 16 }, { wch: 26 }, { wch: 16 }];
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Data_SHU");
+                XLSX.writeFile(wb, "Template_Import_SHU_KOPUSMA.xlsx");
+                showToast("Template Excel berhasil diunduh.", "success");
+            });
+        }
+
+        function handleExcelFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) processExcelFile(file);
+        }
+
+        function processExcelFile(file) {
+            ensureXlsxLoaded(() => {
+                document.getElementById('excelFileNameLabel').innerText = `File dipilih: ${file.name}`;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    try {
+                        const data = new Uint8Array(evt.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+                        if (!rows || rows.length === 0) {
+                            showToast("File Excel kosong.", "error");
+                            return;
+                        }
+
+                        let startRow = 0;
+                        let colCode = 0, colName = 1, colShu = 2;
+                        const firstRowLower = rows[0].map(c => String(c || '').toLowerCase().trim());
+                        const hasHeader = firstRowLower.some(h => h.includes('kode') || h.includes('nama') || h.includes('shu'));
+
+                        if (hasHeader) {
+                            startRow = 1;
+                            const foundCode = firstRowLower.findIndex(h => h.includes('kode') || h === 'id');
+                            const foundName = firstRowLower.findIndex(h => h.includes('nama'));
+                            const foundShu = firstRowLower.findIndex(h => h.includes('shu') || h.includes('total') || h.includes('jumlah') || h.includes('nominal'));
+                            if (foundCode !== -1) colCode = foundCode;
+                            if (foundName !== -1) colName = foundName;
+                            if (foundShu !== -1) colShu = foundShu;
+                        }
+
+                        const extracted = [];
+                        for (let i = startRow; i < rows.length; i++) {
+                            const r = rows[i];
+                            if (!r || r.length === 0) continue;
+                            const code = String(r[colCode] || '').trim();
+                            const name = String(r[colName] || '').trim();
+                            const rawVal = r[colShu];
+                            const totalShu = typeof rawVal === 'number'
+                                ? Math.round(rawVal)
+                                : parseInt(String(rawVal || '0').replace(/[^0-9]/g, ''), 10) || 0;
+                            if (code && name) extracted.push({ code, name, totalShu });
+                        }
+
+                        if (extracted.length === 0) {
+                            showToast("Tidak ada baris valid (Kode & Nama wajib diisi).", "error");
+                            document.getElementById('excelPreviewContainer').classList.add('hidden');
+                            document.getElementById('confirmExcelImportBtn').disabled = true;
+                            return;
+                        }
+
+                        parsedExcelRows = extracted;
+                        document.getElementById('excelPreviewCount').innerText = `${extracted.length} data anggota siap diimport`;
+                        document.getElementById('excelPreviewBody').innerHTML = extracted.slice(0, 5).map(item => `
+                            <tr>
+                                <td class="py-2 px-3 font-mono text-brand-400 font-semibold">${item.code}</td>
+                                <td class="py-2 px-3 text-white">${item.name}</td>
+                                <td class="py-2 px-3 text-right font-mono text-gold-400">${formatRupiah(item.totalShu)}</td>
+                            </tr>
+                        `).join('');
+                        document.getElementById('excelPreviewContainer').classList.remove('hidden');
+                        document.getElementById('confirmExcelImportBtn').disabled = false;
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Gagal membaca file Excel.", "error");
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function applyExcelImport() {
+            if (!parsedExcelRows || parsedExcelRows.length === 0) return;
+            const mode = document.querySelector('input[name="excelImportMode"]:checked')?.value || 'merge';
+            const btn = document.getElementById('confirmExcelImportBtn');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                if (mode === 'replace') {
+                    shuDatabase = [...parsedExcelRows];
+                    if (supabaseClient) {
+                        await supabaseClient.from('shu_members').delete().neq('id', 0);
+                        const { error } = await supabaseClient.from('shu_members').insert(
+                            parsedExcelRows.map(r => ({ code: r.code, name: r.name, total_shu: r.totalShu }))
+                        );
+                        if (error) throw error;
+                    }
+                    showToast(`Berhasil mengganti data dengan ${parsedExcelRows.length} anggota.`, "success");
+                } else {
+                    const codeMap = new Map(shuDatabase.map((m, idx) => [m.code.toLowerCase(), idx]));
+                    let addedCount = 0, updatedCount = 0;
+                    parsedExcelRows.forEach(item => {
+                        const existingIdx = codeMap.get(item.code.toLowerCase());
+                        if (existingIdx !== undefined) {
+                            shuDatabase[existingIdx] = item;
+                            updatedCount++;
+                        } else {
+                            shuDatabase.push(item);
+                            codeMap.set(item.code.toLowerCase(), shuDatabase.length - 1);
+                            addedCount++;
+                        }
+                    });
+                    if (supabaseClient) {
+                        const { error } = await supabaseClient.from('shu_members').upsert(
+                            parsedExcelRows.map(r => ({ code: r.code, name: r.name, total_shu: r.totalShu })),
+                            { onConflict: 'code' }
+                        );
+                        if (error) throw error;
+                    }
+                    showToast(`Import selesai: ${addedCount} ditambah, ${updatedCount} diperbarui.`, "success");
+                }
+                saveLocalData();
+                renderAdminTable();
+                closeExcelImportModal();
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menyimpan data import ke Supabase.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Import Sekarang';
+            }
+        }
+
+        function closeNotFoundModal() {
+            document.getElementById('notFoundModal').classList.add('hidden');
+        }
+
+        function resetSearch() {
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('searchBoxContainer').classList.remove('hidden');
+            document.getElementById('memberCodeInput').value = '';
+            toggleClearButton();
+            document.getElementById('memberCodeInput').focus();
+        }
+
+        function showDemoCodes() {
+            document.getElementById('demoCodesBox').classList.toggle('hidden');
+        }
+
+        function renderDemoBadges() {
+            const container = document.getElementById('demoBadgesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            shuDatabase.slice(0, 5).forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-3 py-1.5 bg-slate-900 hover:bg-brand-600/20 text-slate-300 hover:text-brand-300 text-xs font-mono font-semibold rounded-xl border border-white/10 hover:border-brand-500/40 transition-colors';
+                btn.innerText = `${item.code} · ${item.name}`;
+                btn.onclick = () => {
+                    document.getElementById('memberCodeInput').value = item.code;
+                    toggleClearButton();
+                    document.getElementById('demoCodesBox').classList.add('hidden');
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+        }
+
+        function downloadSlip() {
+            const element = document.getElementById('printableSlip');
+            const btn = document.getElementById('downloadSlipBtn');
+            if (typeof html2canvas === 'function') {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memproses PNG...</span>';
+                html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: null
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `Bukti_SHU_${document.getElementById('resCode').innerText}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast("Bukti SHU berhasil diunduh!", "success");
+                }).finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-download text-gold-400"></i><span>Unduh Bukti (PNG)</span>';
+                });
+            }
+        }
+
+        function handleSearch(e) {
+            e.preventDefault();
+            const query = document.getElementById('memberCodeInput').value.trim().toLowerCase();
+            if (!query) return;
+
+            const searchContainer = document.getElementById('searchBoxContainer');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const resultContainer = document.getElementById('resultContainer');
+
+            searchContainer.classList.add('hidden');
+            loadingOverlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                loadingOverlay.classList.add('hidden');
+                const found = shuDatabase.find(m =>
+                    m.code.toLowerCase() === query ||
+                    m.name.toLowerCase().includes(query)
+                );
+
+                if (found) {
+                    document.getElementById('resAvatar').innerText = found.name.charAt(0).toUpperCase();
+                    document.getElementById('resCode').innerText = found.code;
+                    document.getElementById('resName').innerText = found.name;
+                    document.getElementById('resPrintDate').innerText = `Diterbitkan ${formatTodayID()}`;
+
+                    resultContainer.classList.remove('hidden');
+                    animateValue('resTotalShu', 0, found.totalShu, 650);
+                    triggerConfetti();
+                } else {
+                    document.getElementById('notFoundModal').classList.remove('hidden');
+                    searchContainer.classList.remove('hidden');
+                }
+            }, 280);
+        }
+
+        function renderAdminTable() {
+            const search = (document.getElementById('adminSearchInput')?.value || '').toLowerCase();
+            const tbody = document.getElementById('adminTableBody');
+            if (!tbody) return;
+
+            const filtered = [];
+            for (let i = 0; i < shuDatabase.length; i++) {
+                const m = shuDatabase[i];
+                if (!search || m.code.toLowerCase().includes(search) || m.name.toLowerCase().includes(search)) {
+                    filtered.push({ m, index: i });
+                }
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-10 text-center text-slate-500 text-sm">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 block text-slate-600"></i>
+                            Tidak ada data anggota yang cocok.
+                        </td>
+                    </tr>`;
+            } else {
+                const rowsHtml = new Array(filtered.length);
+                for (let j = 0; j < filtered.length; j++) {
+                    const { m, index } = filtered[j];
+                    const initial = m.name ? m.name.charAt(0).toUpperCase() : '?';
+                    rowsHtml[j] = `
+                        <tr class="hover:bg-white/[0.03]">
+                            <td class="py-3 px-5">
+                                <span class="px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/20 font-mono text-xs font-bold text-brand-400">
+                                    ${m.code}
+                                </span>
+                            </td>
+                            <td class="py-3 px-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-xs font-bold text-slate-300 flex-shrink-0">
+                                        ${initial}
+                                    </div>
+                                    <span class="font-semibold text-white">${m.name}</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-5 text-right font-mono font-bold text-gold-400 tabular-nums">
+                                ${formatRupiah(m.totalShu)}
+                            </td>
+                            <td class="py-3 px-5 text-center space-x-1.5">
+                                <button onclick="editMember(${index})" title="Edit" class="px-2.5 py-1.5 bg-gold-500/15 hover:bg-gold-500/30 text-gold-300 rounded-lg text-xs font-semibold">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="deleteMember(${index})" title="Hapus" class="px-2.5 py-1.5 bg-red-500/15 hover:bg-red-500/30 text-red-300 rounded-lg text-xs font-semibold">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                }
+                tbody.innerHTML = rowsHtml.join('');
+            }
+
+            updateStats();
+        }
+
+        function updateStats() {
+            const count = shuDatabase.length;
+            let total = 0;
+            for (let i = 0; i < count; i++) {
+                total += (shuDatabase[i].totalShu || 0);
+            }
+            const avg = count > 0 ? Math.round(total / count) : 0;
+
+            document.getElementById('statTotalMembers').innerText = count;
+            document.getElementById('statTotalShu').innerText = formatRupiah(total);
+            const avgEl = document.getElementById('statAvgShu');
+            if (avgEl) avgEl.innerText = formatRupiah(avg);
+        }
+
+        function openAddMemberModal() {
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('memberModalTitle').innerText = "Tambah Anggota Baru";
+            document.getElementById('inputCode').value = "";
+            document.getElementById('inputName').value = "";
+            document.getElementById('inputTotalShu').value = "";
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function editMember(index) {
+            const member = shuDatabase[index];
+            if (!member) return;
+            document.getElementById('editIndex').value = index;
+            document.getElementById('memberModalTitle').innerText = "Edit Data Anggota";
+            document.getElementById('inputCode').value = member.code;
+            document.getElementById('inputName').value = member.name;
+            document.getElementById('inputTotalShu').value = member.totalShu;
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function deleteMember(index) {
+            const member = shuDatabase[index];
+            if (!member) return;
+            pendingDeleteIndex = index;
+            document.getElementById('deleteConfirmText').innerText = `Hapus ${member.name} (${member.code}) dari daftar SHU?`;
+            document.getElementById('deleteConfirmModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteIndex = -1;
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+        }
+
+        async function confirmDeleteMember() {
+            if (pendingDeleteIndex >= 0) {
+                const target = shuDatabase[pendingDeleteIndex];
+                shuDatabase.splice(pendingDeleteIndex, 1);
+                saveLocalData();
+                renderAdminTable();
+
+                if (supabaseClient && target) {
+                    const { error } = await supabaseClient.from('shu_members').delete().eq('code', target.code);
+                    if (error) {
+                        showToast('Gagal menghapus dari Supabase.', 'error');
+                        closeDeleteModal();
+                        return;
+                    }
+                }
+                showToast("Data anggota berhasil dihapus.", "info");
+            }
+            closeDeleteModal();
+        }
+
+        async function saveMember(e) {
+            e.preventDefault();
+            const index = parseInt(document.getElementById('editIndex').value);
+            const code = document.getElementById('inputCode').value.trim();
+            const name = document.getElementById('inputName').value.trim();
+            const totalShu = parseInt(document.getElementById('inputTotalShu').value) || 0;
+
+            const oldCode = index >= 0 ? shuDatabase[index].code : null;
+
+            if (index >= 0) {
+                shuDatabase[index] = { code, name, totalShu };
+            } else {
+                shuDatabase.push({ code, name, totalShu });
+            }
+
+            saveLocalData();
+            renderAdminTable();
+            closeMemberModal();
+
+            if (supabaseClient) {
+                if (oldCode && oldCode !== code) {
+                    await supabaseClient.from('shu_members').delete().eq('code', oldCode);
+                }
+                const { error } = await supabaseClient
+                    .from('shu_members')
+                    .upsert({ code, name, total_shu: totalShu, updated_at: new Date().toISOString() }, { onConflict: 'code' });
+                if (error) {
+                    showToast('Tersimpan lokal, gagal sinkron ke Supabase.', 'error');
+                    return;
+                }
+            }
+            showToast(index >= 0 ? `Data ${name} diperbarui.` : `Anggota ${name} ditambahkan.`, "success");
+        }
+    </script>
+</body>
+</html>
